@@ -1,0 +1,184 @@
+/*
+ * 宽松版管理台尺度。
+ * 统一放大导航、内容卡片、表格和表单，避免只调整字号后造成视觉比例失衡。
+ */
+
+/* 基础交互控件采用更易读、易点击的尺寸。 */
+.button { min-height: 44px; padding: 0 19px; gap: 9px; border-radius: 8px; font-size: 14px; }
+.icon-button { width: 44px; height: 44px; border-radius: 8px; }
+.eyebrow { margin-bottom: 10px; font-size: 11px; }
+
+/* 桌面端框架增加横向和纵向留白。 */
+.sidebar { width: 276px; padding: 0 18px 22px; }
+.brand { height: 96px; padding: 0 9px; gap: 14px; }
+.brand__seal { width: 42px; height: 42px; font-size: 24px; }
+.brand__copy strong { font-size: 24px; }
+.brand__copy span { margin-top: 4px; font-size: 9px; }
+.side-nav { padding-top: 32px; }
+.side-nav__label { margin-bottom: 15px; font-size: 11px; }
+.nav-root,.nav-children button { height: 59px; padding: 0 14px; gap: 14px; border-radius: 9px; }
+.nav-root__icon { width: 38px; height: 38px; }
+.nav-copy { gap: 4px; }
+.nav-copy strong { font-size: 14px; }
+.nav-copy small { font-size: 9px; }
+.nav-children { margin-top: 6px; margin-left: 18px; padding-left: 14px; }
+.nav-children button { height: 55px; }
+.sidebar-note { margin-bottom: 21px; padding: 15px; gap: 12px; }
+.sidebar-note strong { font-size: 12px; }
+.sidebar-note span { font-size: 10px; line-height: 1.5; }
+.sidebar-footer { height: 64px; padding: 10px 8px; gap: 11px; }
+.avatar { width: 38px; height: 38px; font-size: 16px; }
+.sidebar-footer__copy strong { font-size: 12px; }
+.sidebar-footer__copy span { font-size: 10px; }
+
+.main-panel { margin-left: 276px; }
+.topbar { height: 94px; padding: 0 42px; }
+.collapse-toggle { width: 40px; height: 40px; margin-right: 21px; }
+.page-identity { padding-left: 21px; }
+.page-identity span { font-size: 9px; }
+.page-identity h1 { margin-top: 5px; font-size: 23px; }
+.topbar__right { gap: 8px; font-size: 13px; }
+.topbar__right small { font-size: 12px; }
+.page-canvas { padding: 36px 42px 54px; }
+.admin-shell.is-collapsed .sidebar { width: 88px; }
+.admin-shell.is-collapsed .main-panel { margin-left: 88px; }
+
+/* 页面概览区放大标题和数据卡，让首屏层级更舒展。 */
+.user-page { max-width: 1760px; }
+.user-overview {
+  min-height: 182px;
+  padding: 30px 32px;
+  grid-template-columns: minmax(290px,1.45fr) repeat(3,minmax(165px,.55fr));
+  gap: 17px;
+  border-radius: 13px;
+}
+.user-overview__intro { padding: 9px 18px 0 3px; }
+.user-overview__intro h2 { font-size: 35px; }
+.user-overview__intro > p:last-child { margin-top: 14px; font-size: 14px; line-height: 1.7; }
+.metric { min-height: 116px; padding: 21px; border-radius: 10px; }
+.metric div { gap: 9px; }
+.metric span { font-size: 12px; }
+.metric strong { font-size: 31px; }
+.metric svg { width: 28px; height: 28px; }
+
+/* 筛选栏增大输入高度、标签和分组间距。 */
+.filter-panel { margin-top: 22px; padding: 23px 25px; gap: 22px; border-radius: 11px; }
+.filter-fields { gap: 17px; }
+.filter-fields label { gap: 9px; }
+.filter-fields label > span { font-size: 12px; }
+.filter-fields label > div { height: 44px; padding: 0 13px; gap: 9px; border-radius: 7px; }
+.filter-fields input,.filter-fields select { font-size: 14px; }
+.filter-actions { gap: 10px; }
+.compact-filter .filter-fields { max-width: 760px; }
+
+/* 数据区采用更高行距和更清晰的文字层级。 */
+.data-panel { margin-top: 22px; border-radius: 12px; }
+.data-panel__header { height: 79px; padding: 0 25px; }
+.data-panel__header > div:first-child { gap: 12px; }
+.data-panel__header h3 { font-size: 18px; }
+.data-panel__header span { font-size: 12px; }
+.data-panel__actions { gap: 11px; }
+.user-table { min-width: 1360px; }
+.user-table th,.system-table th { height: 49px; padding-right: 17px; padding-left: 17px; font-size: 12px; }
+.user-table td,.system-table td { height: 86px; padding-right: 17px; padding-left: 17px; font-size: 14px; }
+.user-table th:first-child,.user-table td:first-child,
+.system-table th:first-child,.system-table td:first-child { padding-left: 25px; }
+.user-cell,.resource-cell { gap: 13px; }
+.user-avatar,.resource-mark { width: 41px; height: 41px; font-size: 16px; }
+.user-cell strong,.resource-cell strong { font-size: 14px; }
+.user-cell small,.contact-cell small,.resource-cell small { font-size: 11px; }
+.contact-cell { gap: 7px; }
+.union-code,.code-chip,.code-path { font-size: 12px; }
+.code-chip { padding: 6px 9px; }
+.description-cell,.main-value,.contact-cell span { font-size: 13px; }
+.status-badge { padding: 6px 10px; gap: 7px; font-size: 12px; }
+.status-badge i { width: 6px; height: 6px; }
+.date-cell { font-size: 12px; }
+.row-actions { gap: 6px; }
+.row-actions button { width: 36px; height: 36px; border-radius: 7px; }
+.type-badge { padding: 6px 9px; font-size: 11px; }
+.hierarchy-cell { gap: 6px; }
+.hierarchy-cell span { font-size: 12px; }
+.hierarchy-cell small { font-size: 10px; }
+.empty-state { height: 275px; gap: 10px; }
+.empty-state strong { font-size: 17px; }
+.empty-state span { font-size: 13px; }
+.skeleton-row td { height: 86px; }
+.pagination { min-height: 72px; padding: 13px 25px; font-size: 12px; }
+.pagination > div,.pagination nav { gap: 12px; }
+.pagination select { height: 36px; padding-left: 11px; font-size: 12px; }
+.pagination nav button { width: 36px; height: 36px; }
+
+/* 宽松表格列宽，权限表在普通笔记本上通过横向滚动保持可读性。 */
+.role-table { min-width: 1210px; }
+.role-table th:first-child { width: 215px; }
+.role-table th:nth-child(2) { width: 215px; }
+.role-table th:nth-child(3) { width: 300px; }
+.role-table th:nth-child(4) { width: 100px; }
+.role-table th:nth-child(5) { width: 105px; }
+.role-table th:nth-child(6) { width: 165px; }
+.permission-table { min-width: 1440px; }
+.permission-table th:first-child { width: 215px; }
+.permission-table th:nth-child(2) { width: 250px; }
+.permission-table th:nth-child(3) { width: 95px; }
+.permission-table th:nth-child(4) { width: 120px; }
+.permission-table th:nth-child(5) { width: 235px; }
+.permission-table th:nth-child(6) { width: 100px; }
+.permission-table th:nth-child(7) { width: 165px; }
+.permission-table th:last-child,.role-table th:last-child { width: 105px; }
+
+/* 表单抽屉增加宽度、输入高度和区块间距。 */
+.drawer-panel { width: min(640px,100vw); }
+.drawer-header { min-height: 112px; padding: 0 34px; gap: 17px; }
+.drawer-header__mark { width: 48px; height: 48px; border-radius: 10px 10px 10px 3px; }
+.drawer-header h2 { font-size: 24px; }
+.drawer-form { padding: 31px 34px 104px; }
+.drawer-form section + section { margin-top: 34px; }
+.form-section-title { margin-bottom: 19px; gap: 11px; }
+.form-section-title > span { font-size: 12px; }
+.form-section-title h3 { font-size: 14px; }
+.field-grid { gap: 19px 16px; }
+.field { gap: 9px; font-size: 12px; }
+.field input,.field select { height: 47px; padding: 0 14px; font-size: 14px; }
+.field textarea { padding: 13px 14px; font-size: 14px; }
+.field-error,.field-hint { font-size: 11px; }
+.assignment-summary { min-height: 72px; padding: 14px 16px; }
+.assignment-summary strong { font-size: 13px; }
+.assignment-summary small,.assignment-summary em,.assignment-summary button { font-size: 11px; }
+.assignment-search { height: 45px; padding: 0 13px; }
+.assignment-search input { font-size: 13px; }
+.assignment-grid { max-height: 330px; gap: 10px; }
+.assignment-card { min-height: 67px; padding: 11px 12px; gap: 11px; }
+.assignment-card strong { font-size: 12px; }
+.assignment-card small,.assignment-hint,.assignment-loading,.assignment-empty { font-size: 11px; }
+.role-summary { padding: 7px 9px; font-size: 12px; }
+.status-choice { gap: 14px; }
+.status-choice label { min-height: 78px; padding: 14px 16px; gap: 12px; }
+.status-choice strong { font-size: 13px; }
+.status-choice small { font-size: 11px; }
+.drawer-footer { height: 82px; padding: 0 34px; gap: 11px; }
+
+/* 平板继续采用抽屉式侧栏，主内容不保留桌面左边距。 */
+@media (max-width: 1024px) {
+  .main-panel,.admin-shell.is-collapsed .main-panel { margin-left: 0; }
+  .sidebar { width: 276px; }
+  .page-canvas { padding: 30px 28px 44px; }
+  .user-overview { grid-template-columns: repeat(3,1fr); }
+  .user-overview__intro { grid-column: 1/-1; }
+  .compact-filter .filter-fields { max-width: none; }
+}
+
+/* 手机端保留舒适点击面积，但控制横向边距。 */
+@media (max-width: 640px) {
+  .topbar { height: 78px; padding: 0 16px; }
+  .page-canvas { padding: 20px 14px 32px; }
+  .page-identity h1 { font-size: 20px; }
+  .user-overview { min-height: 0; padding: 24px; gap: 14px; }
+  .user-overview__intro h2 { font-size: 31px; }
+  .metric { min-height: 92px; padding: 17px; }
+  .filter-panel { padding: 20px; }
+  .data-panel__header { height: 74px; padding: 0 17px; }
+  .pagination { padding: 15px 17px; }
+  .drawer-header,.drawer-form { padding-right: 22px; padding-left: 22px; }
+  .drawer-footer { padding: 0 22px; }
+}

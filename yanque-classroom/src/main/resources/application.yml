@@ -1,0 +1,62 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /yq-admin  # 访问当前项目的前缀路径
+
+spring:
+  application:
+    name: yanque-admin
+  profiles:
+    active: dev
+
+
+
+# mybatis 的配置
+mybatis:
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl # 日志管理组件使用的是 Slf4j
+    map-underscore-to-camel-case: true # 开启驼峰命名转换
+  mapper-locations: classpath*:/mapper/**/*.xml # xml 包扫描
+
+logging:
+  level:
+    com.lzh: info # 当前包下面的日志级别配置 # 没有指定的包 默认使用的是 info 级别
+    root: info # 全局日志级别配置**
+
+# Java 通过 HTTP 调用独立的 Python FastAPI 服务；地址可以通过环境变量覆盖。
+ai-chat:
+  python-base-url: "${AI_CHAT_PYTHON_BASE_URL:http://127.0.0.1:8001}"
+  # Java 与 Python 内部工具接口的共享令牌；部署环境请设置为随机长字符串。
+  internal-token: "${AI_INTERNAL_TOKEN:yanque-local-ai-internal-token}"
+  connect-timeout-seconds: 5
+  request-timeout-seconds: 180
+  enterprise:
+    # 学习环境默认值；均可通过环境变量调整。
+    rate-limit-per-minute: "${AI_CHAT_RATE_LIMIT_PER_MINUTE:10}"
+    daily-token-quota: "${AI_CHAT_DAILY_TOKEN_QUOTA:100000}"
+    executor-core-size: "${AI_CHAT_EXECUTOR_CORE_SIZE:2}"
+    executor-max-size: "${AI_CHAT_EXECUTOR_MAX_SIZE:8}"
+    executor-queue-capacity: "${AI_CHAT_EXECUTOR_QUEUE_CAPACITY:100}"
+    summary-trigger-tokens: "${AI_CHAT_SUMMARY_TRIGGER_TOKENS:4000}"
+    recent-successful-rounds: "${AI_CHAT_RECENT_SUCCESSFUL_ROUNDS:5}"
+    processing-timeout-seconds: "${AI_CHAT_PROCESSING_TIMEOUT_SECONDS:240}"
+
+# 豆包 ASR/TTS 未配置时保持 false；文本模拟面试不受影响。
+interview:
+  voice:
+    enabled: "${INTERVIEW_VOICE_ENABLED:false}"
+  recording-asr:
+    enabled: "${DOUBAO_RECORDING_ASR_ENABLED:false}"
+    submit-url: "${DOUBAO_RECORDING_ASR_SUBMIT_URL:https://openspeech.bytedance.com/api/v3/auc/bigmodel/submit}"
+    query-url: "${DOUBAO_RECORDING_ASR_QUERY_URL:https://openspeech.bytedance.com/api/v3/auc/bigmodel/query}"
+    api-key: "${DOUBAO_ASR_API_KEY:}"
+    resource-id: "${DOUBAO_RECORDING_ASR_RESOURCE_ID:volc.seedasr.auc}"
+    poll-delay-millis: "${DOUBAO_RECORDING_ASR_POLL_DELAY_MILLIS:5000}"
+    timeout-minutes: "${DOUBAO_RECORDING_ASR_TIMEOUT_MINUTES:120}"
+  tts:
+    enabled: "${DOUBAO_TTS_ENABLED:false}"
+    endpoint: "${DOUBAO_TTS_ENDPOINT:https://openspeech.bytedance.com/api/v3/tts/unidirectional}"
+    api-key: "${DOUBAO_TTS_API_KEY:}"
+    resource-id: "${DOUBAO_TTS_RESOURCE_ID:seed-tts-2.0}"
+    speaker: "${DOUBAO_TTS_SPEAKER:}"
+    request-timeout-seconds: "${DOUBAO_TTS_REQUEST_TIMEOUT_SECONDS:60}"

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 系统角色数据访问语句。 -->
+<mapper namespace="com.lzh.models.system.mapper.SysRoleMapper">
+
+    <resultMap id="roleMap" type="com.lzh.models.system.pojo.entity.SysRoleEntity">
+        <id property="id" column="id"/>
+        <result property="roleCode" column="role_code"/>
+        <result property="roleName" column="role_name"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+        <result property="permissionCount" column="permission_count"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="roleColumns">
+        id, role_code, role_name, description, status, created_at, updated_at
+    </sql>
+
+    <!-- 列表和详情同时返回权限数量，帮助识别尚未授权的空角色。 -->
+    <sql id="roleColumnsWithPermissionCount">
+        r.id, r.role_code, r.role_name, r.description, r.status, r.created_at, r.updated_at,
+        (select count(*) from sys_role_permission rp where rp.role_id = r.id) as permission_count
+    </sql>
+
+    <sql id="queryConditions">
+        <where>
+            <if test="query.keyword != null and query.keyword != ''">
+                and (r.role_code like concat('%', #{query.keyword}, '%')
+                     or r.role_name like concat('%', #{query.keyword}, '%'))
+            </if>
+            <if test="query.status != null and query.status != ''">
+                and r.status = #{query.status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="countByCondition" resultType="long">
+        select count(*) from sys_role r
+        <include refid="queryConditions"/>
+    </select>
+
+    <select id="selectByCondition" resultMap="roleMap">
+        select <include refid="roleColumnsWithPermissionCount"/>
+        from sys_role r
+        <include refid="queryConditions"/>
+        order by r.id desc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="selectById" resultMap="roleMap">
+        select <include refid="roleColumnsWithPermissionCount"/> from sys_role r where r.id = #{id}
+    </select>
+
+    <select id="selectByCode" resultMap="roleMap">
+        select <include refid="roleColumnsWithPermissionCount"/> from sys_role r where r.role_code = #{roleCode}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into sys_role (role_code, role_name, description, status, created_at, updated_at)
+        values (#{roleCode}, #{roleName}, #{description}, #{status}, now(), now())
+    </insert>
+
+    <update id="updateById">
+        update sys_role
+        <set>
+            <if test="roleCode != null">role_code = #{roleCode},</if>
+            <if test="roleName != null">role_name = #{roleName},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="status != null">status = #{status},</if>
+            updated_at = now()
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from sys_role where id = #{id}
+    </delete>
+
+    <select id="countUserRelations" resultType="long">
+        select count(*) from sys_user_role where role_id = #{roleId}
+    </select>
+
+    <select id="countPermissionRelations" resultType="long">
+        select count(*) from sys_role_permission where role_id = #{roleId}
+    </select>
+
+    <!-- 角色编辑时回显权限，并通过删除后批量插入保存完整关系集合。 -->
+    <select id="selectPermissionIdsByRoleId" resultType="long">
+        select permission_id from sys_role_permission where role_id = #{roleId} order by permission_id
+    </select>
+
+    <select id="countPermissionsByIds" resultType="long">
+        select count(*) from sys_permission where id in
+        <foreach collection="permissionIds" item="permissionId" open="(" separator="," close=")">
+            #{permissionId}
+        </foreach>
+    </select>
+
+    <delete id="deleteRolePermissions">
+        delete from sys_role_permission where role_id = #{roleId}
+    </delete>
+
+    <insert id="insertRolePermissions">
+        insert into sys_role_permission (role_id, permission_id) values
+        <foreach collection="permissionIds" item="permissionId" separator=",">
+            (#{roleId}, #{permissionId})
+        </foreach>
+    </insert>
+
+</mapper>

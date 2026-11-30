@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 课程主表、课程详情、关联班级与实际讲师的数据访问语句。 -->
+<mapper namespace="com.lzh.models.campus.mapper.CourseMapper">
+
+    <resultMap id="courseMap" type="com.lzh.models.campus.pojo.entity.CourseEntity">
+        <id property="id" column="id"/>
+        <result property="courseName" column="course_name"/>
+        <result property="courseDays" column="course_days"/>
+        <result property="teachingMode" column="teaching_mode"/>
+        <result property="materialPath" column="material_path"/>
+        <result property="detailCount" column="detail_count"/>
+        <result property="classCount" column="class_count"/>
+        <result property="teacherCount" column="teacher_count"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="courseDetailMap" type="com.lzh.models.campus.pojo.entity.CourseDetailEntity">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="stageName" column="stage_name"/>
+        <result property="dayNumber" column="day_number"/>
+        <result property="classContent" column="class_content"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="courseClassMap" type="com.lzh.models.campus.pojo.vo.resvo.CourseClassVo">
+        <id property="id" column="id"/>
+        <result property="classPeriod" column="class_period"/>
+        <result property="campusId" column="campus_id"/>
+        <result property="campusLocation" column="campus_location"/>
+        <result property="headTeacherId" column="head_teacher_id"/>
+        <result property="headTeacherName" column="head_teacher_name"/>
+        <result property="scheduleCount" column="schedule_count"/>
+        <result property="firstScheduleDate" column="first_schedule_date"/>
+        <result property="lastScheduleDate" column="last_schedule_date"/>
+    </resultMap>
+
+    <resultMap id="courseTeacherMap" type="com.lzh.models.campus.pojo.vo.resvo.CourseTeacherVo">
+        <id property="id" column="id"/>
+        <result property="teacherName" column="teacher_name"/>
+        <result property="phone" column="phone"/>
+        <result property="classPeriods" column="class_periods"/>
+        <result property="stageNames" column="stage_names"/>
+        <result property="lessonCount" column="lesson_count"/>
+    </resultMap>
+
+    <resultMap id="scheduleExportMap" type="com.lzh.models.campus.pojo.vo.resvo.CourseScheduleExportRow">
+        <result property="classId" column="class_id"/>
+        <result property="classPeriod" column="class_period"/>
+        <result property="campusLocation" column="campus_location"/>
+        <result property="scheduleDate" column="schedule_date"/>
+        <result property="dayNumber" column="day_number"/>
+        <result property="stageName" column="stage_name"/>
+        <result property="courseContent" column="course_content"/>
+        <result property="classType" column="class_type"/>
+        <result property="teacherName" column="teacher_name"/>
+    </resultMap>
+
+    <sql id="courseColumns">
+        c.id, c.course_name, c.course_days, c.teaching_mode, c.material_path,
+        c.created_at, c.updated_at,
+        (select count(*) from sys_course_detail cd where cd.course_id = c.id) as detail_count,
+        (select count(*) from sys_class cl where cl.course_id = c.id) as class_count,
+        (select count(distinct cs.teacher_id)
+           from sys_class cl
+           join sys_class_schedule cs on cs.class_id = cl.id
+          where cl.course_id = c.id and cs.teacher_id is not null) as teacher_count
+    </sql>
+
+    <sql id="courseConditions">
+        <where>
+            <if test="query.keyword != null and query.keyword != ''">
+                and (c.course_name like concat('%', #{query.keyword}, '%')
+                     or c.material_path like concat('%', #{query.keyword}, '%'))
+            </if>
+            <if test="query.teachingMode != null and query.teachingMode != ''">
+                and c.teaching_mode = #{query.teachingMode}
+            </if>
+        </where>
+    </sql>
+
+    <select id="countCourses" resultType="long">
+        select count(*) from sys_course c
+        <include refid="courseConditions"/>
+    </select>
+
+    <select id="selectCourses" resultMap="courseMap">
+        select <include refid="courseColumns"/>
+        from sys_course c
+        <include refid="courseConditions"/>
+        order by c.id desc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="selectCourseById" resultMap="courseMap">
+        select <include refid="courseColumns"/>
+        from sys_course c
+        where c.id = #{id}
+    </select>
+
+    <!-- 只选择主表字段并加行锁；统计子查询不参与详情排序事务。 -->
+    <select id="selectCourseByIdForUpdate" resultMap="courseMap">
+        select c.id, c.course_name, c.course_days, c.teaching_mode, c.material_path,
+               c.created_at, c.updated_at,
+               0 as detail_count, 0 as class_count, 0 as teacher_count
+        from sys_course c
+        where c.id = #{id}
+        for update
+    </select>
+
+    <select id="countCourseName" resultType="long">
+        select count(*) from sys_course
+        where course_name = #{courseName}
+        <if test="excludeId != null">and id != #{excludeId}</if>
+    </select>
+
+    <insert id="insertCourse" useGeneratedKeys="true" keyProperty="id">
+        insert into sys_course
+            (course_name, course_days, teaching_mode, material_path, created_at, updated_at)
+        values
+            (#{courseName}, #{courseDays}, #{teachingMode}, #{materialPath}, now(), now())
+    </insert>
+
+    <update id="updateCourse">
+        update sys_course
+        <set>
+            <if test="courseName != null">course_name = #{courseName},</if>
+            <if test="courseDays != null">course_days = #{courseDays},</if>
+            <if test="teachingMode != null">teaching_mode = #{teachingMode},</if>
+            <if test="materialPath != null">material_path = #{materialPath},</if>
+            updated_at = now()
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteCourse">
+        delete from sys_course where id = #{id}
+    </delete>
+
+    <select id="countCourseReferences" resultType="long">
+        select
+            (select count(*) from sys_class where course_id = #{courseId})
+          + (select count(*)
+               from sys_class_schedule cs
+               join sys_course_detail cd on cd.id = cs.course_detail_id
+              where cd.course_id = #{courseId})
+    </select>
+
+    <select id="selectCourseDetails" resultMap="courseDetailMap">
+        select id, course_id, stage_name, day_number, class_content, created_at, updated_at
+        from sys_course_detail
+        where course_id = #{courseId}
+        <choose>
+            <when test="teachingMode == 'OFFLINE'">order by day_number asc, id asc</when>
+            <otherwise>order by id asc</otherwise>
+        </choose>
+    </select>
+
+    <select id="selectCourseDetail" resultMap="courseDetailMap">
+        select id, course_id, stage_name, day_number, class_content, created_at, updated_at
+        from sys_course_detail
+        where course_id = #{courseId} and id = #{detailId}
+    </select>
+
+    <select id="countCourseDetails" resultType="int">
+        select count(*) from sys_course_detail where course_id = #{courseId}
+    </select>
+
+    <insert id="insertCourseDetail" useGeneratedKeys="true" keyProperty="id">
+        insert into sys_course_detail
+            (course_id, stage_name, day_number, class_content, created_at, updated_at)
+        values
+            (#{courseId}, #{stageName}, #{dayNumber}, #{classContent}, now(), now())
+    </insert>
+
+    <update id="updateCourseDetailFields">
+        update sys_course_detail
+        <set>
+            <if test="detail.stageName != null">stage_name = #{detail.stageName},</if>
+            <choose>
+                <when test="clearClassContent">class_content = null, day_number = null,</when>
+                <when test="detail.classContent != null">class_content = #{detail.classContent},</when>
+            </choose>
+            updated_at = now()
+        </set>
+        where id = #{detail.id}
+    </update>
+
+    <update id="updateCourseDetailDay">
+        update sys_course_detail set day_number = #{dayNumber}, updated_at = now()
+        where id = #{detailId}
+    </update>
+
+    <!-- 倒序递增，配合唯一索引时不会在移动过程中碰撞下一天。 -->
+    <update id="increaseDayNumbersFrom">
+        update sys_course_detail
+        set day_number = day_number + 1, updated_at = now()
+        where course_id = #{courseId} and day_number &gt;= #{fromDay}
+        order by day_number desc
+    </update>
+
+    <update id="increaseDayNumbersBetween">
+        update sys_course_detail
+        set day_number = day_number + 1, updated_at = now()
+        where course_id = #{courseId}
+          and day_number between #{fromDay} and #{toDay}
+        order by day_number desc
+    </update>
+
+    <!-- 正序递减，配合唯一索引时不会在移动过程中碰撞前一天。 -->
+    <update id="decreaseDayNumbersBetween">
+        update sys_course_detail
+        set day_number = day_number - 1, updated_at = now()
+        where course_id = #{courseId}
+          and day_number between #{fromDay} and #{toDay}
+        order by day_number asc
+    </update>
+
+    <update id="decreaseDayNumbersAfter">
+        update sys_course_detail
+        set day_number = day_number - 1, updated_at = now()
+        where course_id = #{courseId} and day_number &gt; #{deletedDay}
+        order by day_number asc
+    </update>
+
+    <select id="countDetailScheduleReferences" resultType="long">
+        select count(*) from sys_class_schedule where course_detail_id = #{detailId}
+    </select>
+
+    <delete id="deleteCourseDetail">
+        delete from sys_course_detail where id = #{detailId}
+    </delete>
+
+    <delete id="deleteCourseDetails">
+        delete from sys_course_detail where course_id = #{courseId}
+    </delete>
+
+    <select id="selectCourseClasses" resultMap="courseClassMap">
+        select cl.id,
+               cl.class_period,
+               cl.campus_id,
+               ca.campus_location,
+               cl.head_teacher_id,
+               coalesce(nullif(u.real_name, ''), u.nickname, u.username) as head_teacher_name,
+               count(cs.id) as schedule_count,
+               min(cs.schedule_date) as first_schedule_date,
+               max(cs.schedule_date) as last_schedule_date
+        from sys_class cl
+        left join sys_campus ca on ca.id = cl.campus_id
+        left join sys_user u on u.id = cl.head_teacher_id
+        left join sys_class_schedule cs on cs.class_id = cl.id
+        where cl.course_id = #{courseId}
+        group by cl.id, cl.class_period, cl.campus_id, ca.campus_location,
+                 cl.head_teacher_id, u.real_name, u.nickname, u.username
+        order by cl.id desc
+    </select>
+
+    <select id="selectCourseTeachers" resultMap="courseTeacherMap">
+        select u.id,
+               coalesce(nullif(u.real_name, ''), u.nickname, u.username) as teacher_name,
+               u.phone,
+               group_concat(distinct cl.class_period order by cl.class_period separator '、') as class_periods,
+               group_concat(distinct cd.stage_name order by cd.day_number, cd.id separator '、') as stage_names,
+               count(cs.id) as lesson_count
+        from sys_class cl
+        join sys_class_schedule cs on cs.class_id = cl.id and cs.teacher_id is not null
+        join sys_user u on u.id = cs.teacher_id
+        left join sys_course_detail cd on cd.id = cs.course_detail_id
+        where cl.course_id = #{courseId}
+        group by u.id, u.real_name, u.nickname, u.username, u.phone
+        order by lesson_count desc, u.id asc
+    </select>
+
+    <select id="selectCourseScheduleRows" resultMap="scheduleExportMap">
+        select cl.id as class_id,
+               cl.class_period,
+               ca.campus_location,
+               cs.schedule_date,
+               cd.day_number,
+               cd.stage_name,
+               cs.course_content,
+               cs.class_type,
+               coalesce(nullif(u.real_name, ''), u.nickname, u.username) as teacher_name
+        from sys_class cl
+        join sys_class_schedule cs on cs.class_id = cl.id
+        left join sys_campus ca on ca.id = cl.campus_id
+        left join sys_course_detail cd on cd.id = cs.course_detail_id
+        left join sys_user u on u.id = cs.teacher_id
+        where cl.course_id = #{courseId}
+        order by cl.class_period asc, cs.schedule_date asc, cs.id asc
+    </select>
+
+</mapper>

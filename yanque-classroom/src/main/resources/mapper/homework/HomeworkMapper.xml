@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 作业发布、答案发布以及班级正常上课日的数据访问语句。 -->
+<mapper namespace="com.lzh.models.homework.mapper.HomeworkMapper">
+
+    <resultMap id="homeworkRecordMap" type="com.lzh.models.homework.pojo.vo.resvo.HomeworkRecordVo">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="contentObjectKey" column="content_object_key"/>
+        <result property="contentFileName" column="content_file_name"/>
+        <result property="answerObjectKey" column="answer_object_key"/>
+        <result property="answerFileName" column="answer_file_name"/>
+        <result property="answerStudentVisible" column="answer_student_visible"/>
+        <result property="classId" column="class_id"/>
+        <result property="classPeriod" column="class_period"/>
+        <result property="courseId" column="course_id"/>
+        <result property="courseName" column="course_name"/>
+        <result property="campusLocation" column="campus_location"/>
+        <result property="homeworkDate" column="homework_date"/>
+        <result property="classContent" column="class_content"/>
+        <result property="startTime" column="start_time"/>
+        <result property="deadline" column="deadline"/>
+        <result property="remark" column="remark"/>
+        <result property="submissionCount" column="submission_count"/>
+        <result property="gradedCount" column="graded_count"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="classOptionMap" type="com.lzh.models.homework.pojo.vo.resvo.HomeworkClassOptionVo">
+        <id property="classId" column="class_id"/>
+        <result property="classPeriod" column="class_period"/>
+        <result property="courseId" column="course_id"/>
+        <result property="courseName" column="course_name"/>
+        <result property="teachingMode" column="teaching_mode"/>
+        <result property="campusId" column="campus_id"/>
+        <result property="campusLocation" column="campus_location"/>
+        <result property="firstScheduleDate" column="first_schedule_date"/>
+        <result property="lastScheduleDate" column="last_schedule_date"/>
+        <result property="lessonCount" column="lesson_count"/>
+    </resultMap>
+
+    <resultMap id="lessonMap" type="com.lzh.models.homework.pojo.vo.resvo.HomeworkLessonVo">
+        <id property="scheduleId" column="schedule_id"/>
+        <result property="classId" column="class_id"/>
+        <result property="scheduleDate" column="schedule_date"/>
+        <result property="courseDetailId" column="course_detail_id"/>
+        <result property="stageName" column="stage_name"/>
+        <result property="courseContent" column="course_content"/>
+        <result property="teacherId" column="teacher_id"/>
+        <result property="teacherName" column="teacher_name"/>
+        <result property="homeworkId" column="homework_id"/>
+        <result property="alreadyPublished" column="already_published"/>
+    </resultMap>
+
+    <sql id="homeworkColumns">
+        h.id, h.title, h.content_object_key, h.content_file_name,
+        h.answer_object_key, h.answer_file_name, h.answer_student_visible,
+        h.class_id, cl.class_period, cl.course_id, co.course_name, ca.campus_location,
+        h.homework_date, h.class_content, h.start_time, h.deadline, h.remark,
+        (select count(*) from homework_submission hs where hs.homework_id = h.id) as submission_count,
+        (select count(*) from homework_submission hs where hs.homework_id = h.id and hs.score is not null) as graded_count,
+        h.created_at, h.updated_at
+    </sql>
+
+    <sql id="homeworkJoins">
+        from homework h
+        join sys_class cl on cl.id = h.class_id
+        join sys_course co on co.id = cl.course_id
+        join sys_campus ca on ca.id = cl.campus_id
+    </sql>
+
+    <sql id="homeworkConditions">
+        <where>
+            <if test="query.title != null and query.title != ''">
+                and h.title like concat('%', #{query.title}, '%')
+            </if>
+            <if test="query.classId != null">and h.class_id = #{query.classId}</if>
+            <if test="query.homeworkDate != null">and h.homework_date = #{query.homeworkDate}</if>
+        </where>
+    </sql>
+
+    <select id="countHomeworks" resultType="long">
+        select count(*) <include refid="homeworkJoins"/> <include refid="homeworkConditions"/>
+    </select>
+
+    <select id="selectHomeworks" resultMap="homeworkRecordMap">
+        select <include refid="homeworkColumns"/>
+        <include refid="homeworkJoins"/>
+        <include refid="homeworkConditions"/>
+        order by h.homework_date desc, h.id desc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="selectHomeworkById" resultMap="homeworkRecordMap">
+        select <include refid="homeworkColumns"/>
+        <include refid="homeworkJoins"/>
+        where h.id = #{id}
+    </select>
+
+    <!-- 班级选项只统计正常上课日，自习、休息和节假日不计入可发布课次。 -->
+    <select id="selectClassOptions" resultMap="classOptionMap">
+        select cl.id as class_id, cl.class_period, cl.course_id, co.course_name, co.teaching_mode,
+               cl.campus_id, ca.campus_location,
+               min(case when cs.class_type = 'CLASS' then cs.schedule_date end) as first_schedule_date,
+               max(case when cs.class_type = 'CLASS' then cs.schedule_date end) as last_schedule_date,
+               sum(case when cs.class_type = 'CLASS' then 1 else 0 end) as lesson_count
+        from sys_class cl
+        join sys_course co on co.id = cl.course_id
+        join sys_campus ca on ca.id = cl.campus_id
+        left join sys_class_schedule cs on cs.class_id = cl.id
+        group by cl.id, cl.class_period, cl.course_id, co.course_name, co.teaching_mode,
+                 cl.campus_id, ca.campus_location
+        order by ca.campus_location, cl.class_period, cl.id
+    </select>
+
+    <select id="selectClassOption" resultMap="classOptionMap">
+        select cl.id as class_id, cl.class_period, cl.course_id, co.course_name, co.teaching_mode,
+               cl.campus_id, ca.campus_location,
+               min(case when cs.class_type = 'CLASS' then cs.schedule_date end) as first_schedule_date,
+               max(case when cs.class_type = 'CLASS' then cs.schedule_date end) as last_schedule_date,
+               sum(case when cs.class_type = 'CLASS' then 1 else 0 end) as lesson_count
+        from sys_class cl
+        join sys_course co on co.id = cl.course_id
+        join sys_campus ca on ca.id = cl.campus_id
+        left join sys_class_schedule cs on cs.class_id = cl.id
+        where cl.id = #{classId}
+        group by cl.id, cl.class_period, cl.course_id, co.course_name, co.teaching_mode,
+                 cl.campus_id, ca.campus_location
+    </select>
+
+    <sql id="lessonColumns">
+        cs.id as schedule_id, cs.class_id, cs.schedule_date, cs.course_detail_id,
+        cd.stage_name, cs.course_content, cs.teacher_id,
+        coalesce(nullif(u.real_name, ''), u.nickname, u.username) as teacher_name,
+        h.id as homework_id, case when h.id is null then false else true end as already_published
+    </sql>
+
+    <select id="selectAvailableLessons" resultMap="lessonMap">
+        select <include refid="lessonColumns"/>
+        from sys_class_schedule cs
+        left join sys_course_detail cd on cd.id = cs.course_detail_id
+        left join sys_user u on u.id = cs.teacher_id
+        left join homework h on h.class_id = cs.class_id and h.homework_date = cs.schedule_date
+        where cs.class_id = #{classId} and cs.class_type = 'CLASS'
+        order by cs.schedule_date, cs.id
+    </select>
+
+    <!-- 发布前再次从数据库锁定“当天确实是正常上课日”这一事实，不能相信前端传值。 -->
+    <select id="selectClassLesson" resultMap="lessonMap">
+        select <include refid="lessonColumns"/>
+        from sys_class_schedule cs
+        left join sys_course_detail cd on cd.id = cs.course_detail_id
+        left join sys_user u on u.id = cs.teacher_id
+        left join homework h on h.class_id = cs.class_id and h.homework_date = cs.schedule_date
+        where cs.class_id = #{classId} and cs.schedule_date = #{homeworkDate}
+          and cs.class_type = 'CLASS'
+        limit 1
+    </select>
+
+    <select id="countDuplicate" resultType="long">
+        select count(*) from homework where class_id = #{classId} and homework_date = #{homeworkDate}
+    </select>
+
+    <select id="countSubmissions" resultType="long">
+        select count(*) from homework_submission where homework_id = #{homeworkId}
+    </select>
+
+    <insert id="insertHomework" useGeneratedKeys="true" keyProperty="id">
+        insert into homework
+            (title, content_object_key, content_file_name, answer_student_visible,
+             class_id, homework_date, class_content, start_time, deadline, remark,
+             created_at, updated_at)
+        values
+            (#{title}, #{contentObjectKey}, #{contentFileName}, false,
+             #{classId}, #{homeworkDate}, #{classContent}, #{startTime}, #{deadline}, #{remark},
+             now(), now())
+    </insert>
+
+    <update id="updateAnswer">
+        update homework
+        set answer_object_key = #{answerObjectKey}, answer_file_name = #{answerFileName},
+            answer_student_visible = #{answerStudentVisible}, updated_at = now()
+        where id = #{id}
+    </update>
+
+    <delete id="deleteHomework">delete from homework where id = #{id}</delete>
+
+</mapper>

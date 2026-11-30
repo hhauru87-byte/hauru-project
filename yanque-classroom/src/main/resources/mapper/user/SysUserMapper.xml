@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- namespace 必须与 Java Mapper 接口的完整包名一致。 -->
+<mapper namespace="com.lzh.models.users.mapper.SysUserMapper">
+
+    <!-- 将 sys_user 表的列映射到 SysUserEntity 属性。 -->
+    <resultMap id="userMap" type="com.lzh.models.users.pojo.entity.SysUserEntity">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="nickname" column="nickname"/>
+        <result property="realName" column="real_name"/>
+        <result property="phone" column="phone"/>
+        <result property="email" column="email"/>
+        <result property="unionId" column="union_id"/>
+        <result property="status" column="status"/>
+        <result property="roleNames" column="role_names"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- 公共查询字段，各查询语句通过 include 复用。 -->
+    <sql id="userColumns">
+        id, username, password, nickname, real_name, phone, email, union_id, status, created_at, updated_at
+    </sql>
+
+    <!-- 带角色名称摘要的查询列，避免用户列表逐行查询角色产生 N+1。 -->
+    <sql id="userColumnsWithRoles">
+        u.id, u.username, u.password, u.nickname, u.real_name, u.phone, u.email,
+        u.union_id, u.status, u.created_at, u.updated_at,
+        (select group_concat(distinct r.role_name order by r.id separator '、')
+         from sys_user_role ur
+         inner join sys_role r on r.id = ur.role_id
+         where ur.user_id = u.id) as role_names
+    </sql>
+
+    <!-- 分页查询与总数查询共同使用的动态条件。 -->
+    <sql id="queryConditions">
+        <where>
+            <if test="query.username != null and query.username != ''">
+                and u.username like concat('%', #{query.username}, '%')
+            </if>
+            <if test="query.nickname != null and query.nickname != ''">
+                and u.nickname like concat('%', #{query.nickname}, '%')
+            </if>
+            <if test="query.phone != null and query.phone != ''">
+                and u.phone like concat('%', #{query.phone}, '%')
+            </if>
+            <if test="query.status != null and query.status != ''">
+                and u.status = #{query.status}
+            </if>
+        </where>
+    </sql>
+
+    <!-- 根据用户名查询，用于登录和用户名唯一性校验。 -->
+    <select id="selectByUsername" resultMap="userMap">
+        select <include refid="userColumnsWithRoles"/>
+        from sys_user u
+        where u.username = #{username}
+    </select>
+
+    <!-- 根据用户 ID 查询详情。 -->
+    <select id="selectByUserId" resultMap="userMap">
+        select <include refid="userColumnsWithRoles"/>
+        from sys_user u
+        where u.id = #{id}
+    </select>
+
+    <!-- 统计条件查询的总记录数。 -->
+    <select id="countSystemUsersByCondition" resultType="long">
+        select count(*)
+        from sys_user u
+        <include refid="queryConditions"/>
+    </select>
+
+    <!-- 使用 MySQL LIMIT 实现分页，并按最新数据优先排列。 -->
+    <select id="selectSystemUsersByCondition" resultMap="userMap">
+        select <include refid="userColumnsWithRoles"/>
+        from sys_user u
+        <include refid="queryConditions"/>
+        order by u.id desc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <!--
+        useGeneratedKeys 会读取数据库生成的自增主键，
+        并通过 keyProperty 将主键回填到 SysUserEntity.id。
+    -->
+    <insert id="insertSystemUser" useGeneratedKeys="true" keyProperty="id">
+        insert into sys_user
+        (username, password, nickname, real_name, phone, email, union_id, status, created_at, updated_at)
+        values
+        (#{username}, #{password}, #{nickname}, #{realName}, #{phone}, #{email}, #{unionId},
+         #{status}, now(), now())
+    </insert>
+
+    <!-- 只更新请求中实际传入的非 null 字段。 -->
+    <update id="updateSystemUserById">
+        update sys_user
+        <set>
+            <if test="username != null">username = #{username},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="realName != null">real_name = #{realName},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="unionId != null">union_id = #{unionId},</if>
+            <if test="status != null">status = #{status},</if>
+            updated_at = now()
+        </set>
+        where id = #{id}
+    </update>
+
+    <!-- 根据主键删除用户。 -->
+    <delete id="deleteSystemUserById">
+        delete from sys_user where id = #{id}
+    </delete>
+
+    <!-- 用户详情编辑时回显当前角色。 -->
+    <select id="selectRoleIdsByUserId" resultType="long">
+        select role_id from sys_user_role where user_id = #{userId} order by role_id
+    </select>
+
+    <select id="countRolesByIds" resultType="long">
+        select count(*) from sys_role where id in
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+    </select>
+
+    <delete id="deleteUserRoles">
+        delete from sys_user_role where user_id = #{userId}
+    </delete>
+
+    <insert id="insertUserRoles">
+        insert into sys_user_role (user_id, role_id) values
+        <foreach collection="roleIds" item="roleId" separator=",">
+            (#{userId}, #{roleId})
+        </foreach>
+    </insert>
+
+</mapper>

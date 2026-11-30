@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 当前登录用户的角色、权限与缓存失效查询。 -->
+<mapper namespace="com.lzh.models.system.mapper.SysUserAccessMapper">
+
+    <!-- 只返回启用用户通过启用角色获得的启用权限，并使用 distinct 去重。 -->
+    <select id="selectActivePermissionCodes" resultType="string">
+        select distinct p.permission_code
+        from sys_user u
+        inner join sys_user_role ur on ur.user_id = u.id
+        inner join sys_role r on r.id = ur.role_id
+        inner join sys_role_permission rp on rp.role_id = r.id
+        inner join sys_permission p on p.id = rp.permission_id
+        where u.id = #{userId}
+          and u.status = 'ACTIVE'
+          and r.status = 'ACTIVE'
+          and p.status = 'ACTIVE'
+    </select>
+
+    <!-- 超级管理员也必须满足用户和角色均为启用状态。 -->
+    <select id="countActiveRoleByCode" resultType="long">
+        select count(*)
+        from sys_user u
+        inner join sys_user_role ur on ur.user_id = u.id
+        inner join sys_role r on r.id = ur.role_id
+        where u.id = #{userId}
+          and u.status = 'ACTIVE'
+          and r.status = 'ACTIVE'
+          and r.role_code = #{roleCode}
+    </select>
+
+    <!-- 角色更新后，找出所有直接拥有该角色的用户。 -->
+    <select id="selectUserIdsByRoleId" resultType="long">
+        select distinct user_id from sys_user_role where role_id = #{roleId}
+    </select>
+
+    <!-- 权限更新后，通过角色权限关系找出全部受影响用户。 -->
+    <select id="selectUserIdsByPermissionId" resultType="long">
+        select distinct ur.user_id
+        from sys_user_role ur
+        inner join sys_role_permission rp on rp.role_id = ur.role_id
+        where rp.permission_id = #{permissionId}
+    </select>
+
+</mapper>

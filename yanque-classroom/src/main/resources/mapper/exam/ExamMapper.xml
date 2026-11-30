@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 考试管理 SQL；所有关联名称都在查询层映射，前端不直接处理裸 ID。 -->
+<mapper namespace="com.lzh.models.exam.mapper.ExamMapper">
+    <select id="selectCourses" resultType="map">
+        select id, course_name as courseName from sys_course order by course_name, id
+    </select>
+    <select id="selectCourseStages" resultType="string">
+        select stage_name from sys_course_detail where course_id=#{courseId} group by stage_name order by min(day_number)
+    </select>
+    <select id="selectClasses" resultType="map">
+        select c.id, c.class_period as classPeriod, c.course_id as courseId, co.course_name as courseName,
+               ca.campus_location as campusLocation
+        from sys_class c join sys_course co on co.id=c.course_id join sys_campus ca on ca.id=c.campus_id
+        order by ca.campus_location, c.class_period
+    </select>
+    <select id="selectInvigilators" resultType="map">
+        select id, coalesce(nullif(real_name,''), nickname, username) as userName, phone
+        from sys_user where upper(coalesce(status,'ACTIVE'))='ACTIVE' order by userName, id
+    </select>
+
+    <select id="selectQuestions" resultType="map">
+        select q.id, q.question_type as questionType, q.question_content as questionContent,
+               q.answer_content as answerContent, q.analysis_content as analysisContent,
+               q.difficulty, q.status, q.created_at as createdAt, q.updated_at as updatedAt,
+               group_concat(distinct co.course_name order by co.course_name separator '、') as courseNames,
+               group_concat(distinct qc.stage_name order by qc.stage_name separator '、') as stageNames,
+               (select count(*) from exam_paper_question pq where pq.question_id=q.id) as paperUseCount
+        from exam_question q
+        left join exam_question_course qc on qc.question_id=q.id
+        left join sys_course co on co.id=qc.course_id
+        <where>
+            <if test="type != null and type != ''">q.question_type=#{type}</if>
+            <if test="courseId != null">and qc.course_id=#{courseId}</if>
+            <if test="stageName != null and stageName != ''">and qc.stage_name=#{stageName}</if>
+            <if test="difficulty != null and difficulty != ''">and q.difficulty=#{difficulty}</if>
+            <if test="status != null and status != ''">and q.status=#{status}</if>
+            <if test="keyword != null and keyword != ''">and q.question_content like concat('%',#{keyword},'%')</if>
+        </where>
+        group by q.id order by q.id desc
+    </select>
+    <select id="selectQuestion" resultType="map">
+        select id, question_type as questionType, question_content as questionContent,
+               answer_content as answerContent, analysis_content as analysisContent,
+               difficulty, status, created_at as createdAt, updated_at as updatedAt
+        from exam_question where id=#{id}
+    </select>
+    <select id="selectQuestionOptions" resultType="map">
+        select id, option_key as optionKey, option_content as optionContent, sort_order as sortOrder
+        from exam_question_option where question_id=#{questionId} order by sort_order,id
+    </select>
+    <select id="selectQuestionCourses" resultType="map">
+        select qc.course_id as courseId, co.course_name as courseName, qc.stage_name as stageName
+        from exam_question_course qc join sys_course co on co.id=qc.course_id
+        where qc.question_id=#{questionId} order by co.course_name,qc.stage_name
+    </select>
+    <insert id="insertQuestion" useGeneratedKeys="true" keyProperty="data.id">
+        insert into exam_question(question_type,question_content,answer_content,analysis_content,difficulty,status,created_at,updated_at)
+        values(#{data.questionType},#{data.questionContent},#{data.answerContent},#{data.analysisContent},#{data.difficulty},#{data.status},now(),now())
+    </insert>
+    <update id="updateQuestion">
+        update exam_question set question_type=#{data.questionType},question_content=#{data.questionContent},
+        answer_content=#{data.answerContent},analysis_content=#{data.analysisContent},difficulty=#{data.difficulty},
+        status=#{data.status},updated_at=now() where id=#{id}
+    </update>
+    <update id="updateQuestionStatus">update exam_question set status=#{status},updated_at=now() where id=#{id}</update>
+    <insert id="insertQuestionOption">
+        insert into exam_question_option(question_id,option_key,option_content,sort_order,created_at,updated_at)
+        values(#{questionId},#{key},#{content},#{sortOrder},now(),now())
+    </insert>
+    <insert id="insertQuestionCourse">
+        insert into exam_question_course(question_id,course_id,stage_name,created_at)
+        values(#{questionId},#{courseId},#{stageName},now())
+    </insert>
+    <delete id="deleteQuestionOptions">delete from exam_question_option where question_id=#{questionId}</delete>
+    <delete id="deleteQuestionCourses">delete from exam_question_course where question_id=#{questionId}</delete>
+    <delete id="deleteQuestion">delete from exam_question where id=#{id}</delete>
+    <select id="countQuestionPaperUses" resultType="long">select count(*) from exam_paper_question where question_id=#{questionId}</select>
+
+    <select id="selectPapers" resultType="map">
+        select p.id,p.paper_name as paperName,p.course_id as courseId,c.course_name as courseName,
+               p.stage_name as stageName,p.total_score as totalScore,p.created_at as createdAt,p.updated_at as updatedAt,
+               count(pq.id) as questionCount,(select count(*) from exam e where e.paper_id=p.id) as examUseCount
+        from exam_paper p join sys_course c on c.id=p.course_id left join exam_paper_question pq on pq.paper_id=p.id
+        <where>
+            <if test="courseId != null">p.course_id=#{courseId}</if>
+            <if test="keyword != null and keyword != ''">and p.paper_name like concat('%',#{keyword},'%')</if>
+        </where>
+        group by p.id order by p.id desc
+    </select>
+    <select id="selectPaper" resultType="map">
+        select p.id,p.paper_name as paperName,p.course_id as courseId,c.course_name as courseName,
+               p.stage_name as stageName,p.total_score as totalScore,p.created_at as createdAt,p.updated_at as updatedAt
+        from exam_paper p join sys_course c on c.id=p.course_id where p.id=#{id}
+    </select>
+    <select id="selectPaperQuestions" resultType="map">
+        select pq.id,pq.question_id as questionId,pq.question_score as questionScore,
+               q.question_type as questionType,q.question_content as questionContent,q.difficulty,q.status
+        from exam_paper_question pq join exam_question q on q.id=pq.question_id
+        where pq.paper_id=#{paperId} order by pq.id
+    </select>
+    <insert id="insertPaper" useGeneratedKeys="true" keyProperty="data.id">
+        insert into exam_paper(paper_name,course_id,stage_name,total_score,created_at,updated_at)
+        values(#{data.paperName},#{data.courseId},#{data.stageName},#{data.totalScore},now(),now())
+    </insert>
+    <update id="updatePaper">
+        update exam_paper set paper_name=#{data.paperName},course_id=#{data.courseId},stage_name=#{data.stageName},
+        total_score=#{data.totalScore},updated_at=now() where id=#{id}
+    </update>
+    <insert id="insertPaperQuestion">
+        insert into exam_paper_question(paper_id,question_id,question_score,created_at,updated_at)
+        values(#{paperId},#{questionId},#{score},now(),now())
+    </insert>
+    <delete id="deletePaperQuestions">delete from exam_paper_question where paper_id=#{paperId}</delete>
+    <delete id="deletePaper">delete from exam_paper where id=#{id}</delete>
+    <select id="countPaperExamUses" resultType="long">select count(*) from exam where paper_id=#{paperId}</select>
+
+    <select id="selectExams" resultType="map">
+        select e.id,e.paper_id as paperId,p.paper_name as paperName,p.total_score as totalScore,
+               p.course_id as courseId,co.course_name as courseName,e.class_id as classId,c.class_period as classPeriod,
+               ca.campus_location as campusLocation,e.start_time as startTime,e.end_time as endTime,
+               e.duration_minutes as durationMinutes,cast(e.invigilator_user_id as unsigned) as invigilatorUserId,
+               coalesce(nullif(u.real_name,''),u.nickname,u.username) as invigilatorName,
+               e.answer_visible as answerVisible,e.created_at as createdAt,e.updated_at as updatedAt,
+               (select count(*) from student_exam_record r where r.exam_id=e.id) as submissionCount,
+               (select count(*) from student_exam_record r where r.exam_id=e.id and r.grading_status='COMPLETED') as gradedCount
+        from exam e join exam_paper p on p.id=e.paper_id join sys_course co on co.id=p.course_id
+        join sys_class c on c.id=e.class_id left join sys_campus ca on ca.id=c.campus_id
+        left join sys_user u on u.id=cast(e.invigilator_user_id as unsigned)
+        <where>
+            <if test="classId != null">e.class_id=#{classId}</if>
+            <if test="keyword != null and keyword != ''">and (p.paper_name like concat('%',#{keyword},'%') or c.class_period like concat('%',#{keyword},'%'))</if>
+        </where>
+        order by e.start_time desc,e.id desc
+    </select>
+    <select id="selectExam" resultType="map">
+        select e.id,e.paper_id as paperId,p.paper_name as paperName,e.class_id as classId,c.class_period as classPeriod,
+               e.start_time as startTime,e.end_time as endTime,e.duration_minutes as durationMinutes,
+               cast(e.invigilator_user_id as unsigned) as invigilatorUserId,e.answer_visible as answerVisible
+        from exam e join exam_paper p on p.id=e.paper_id join sys_class c on c.id=e.class_id where e.id=#{id}
+    </select>
+    <insert id="insertExam" useGeneratedKeys="true" keyProperty="data.id">
+        insert into exam(paper_id,class_id,start_time,end_time,duration_minutes,invigilator_user_id,answer_visible,created_at,updated_at)
+        values(#{data.paperId},#{data.classId},#{data.startTime},#{data.endTime},#{data.durationMinutes},#{data.invigilatorUserId},false,now(),now())
+    </insert>
+    <update id="updateExam">
+        update exam set paper_id=#{data.paperId},class_id=#{data.classId},start_time=#{data.startTime},end_time=#{data.endTime},
+        duration_minutes=#{data.durationMinutes},invigilator_user_id=#{data.invigilatorUserId},updated_at=now() where id=#{id}
+    </update>
+    <update id="updateAnswerVisible">update exam set answer_visible=#{answerVisible},updated_at=now() where id=#{id}</update>
+    <delete id="deleteExam">delete from exam where id=#{id}</delete>
+    <select id="countExamRecords" resultType="long">select count(*) from student_exam_record where exam_id=#{examId}</select>
+    <select id="countClassExamOverlap" resultType="long">
+        select count(*) from exam where class_id=#{classId} and start_time &lt; #{endTime} and end_time &gt; #{startTime}
+        <if test="excludeId != null">and id != #{excludeId}</if>
+    </select>
+
+    <select id="selectSubmissions" resultType="map">
+        select r.id as recordId,r.student_id as studentId,s.student_no as studentNo,s.student_name as studentName,
+               r.start_time as startTime,r.deadline_time as deadlineTime,r.submit_time as submitTime,
+               r.status,r.grading_status as gradingStatus,r.score
+        from student_exam_record r join student s on s.id=r.student_id where r.exam_id=#{examId}
+        order by r.submit_time desc,r.id desc
+    </select>
+    <select id="selectSubmission" resultType="map">
+        select r.id as recordId,r.exam_id as examId,e.paper_id as paperId,p.paper_name as paperName,
+               r.student_id as studentId,s.student_no as studentNo,s.student_name as studentName,
+               r.status,r.grading_status as gradingStatus,r.score,r.start_time as startTime,r.submit_time as submitTime
+        from student_exam_record r join student s on s.id=r.student_id join exam e on e.id=r.exam_id
+        join exam_paper p on p.id=e.paper_id where r.id=#{recordId}
+    </select>
+    <select id="selectSubmissionAnswers" resultType="map">
+        select a.id as answerId,a.question_id as questionId,q.question_content as questionContent,
+               a.question_type as questionType,a.question_score as questionScore,a.answer_content as answerContent,
+               q.answer_content as correctAnswer,q.analysis_content as analysisContent,a.correct,a.score
+        from student_exam_answer a join exam_question q on q.id=a.question_id
+        where a.record_id=#{recordId} order by a.id
+    </select>
+    <select id="selectAnswerForGrade" resultType="map">
+        select a.id as answerId,a.record_id as recordId,a.question_type as questionType,
+               a.question_score as questionScore,r.status as recordStatus
+        from student_exam_answer a join student_exam_record r on r.id=a.record_id where a.id=#{answerId}
+    </select>
+    <update id="updateAnswerScore">update student_exam_answer set score=#{score},updated_at=now() where id=#{answerId}</update>
+    <update id="finishGrading">
+        update student_exam_record r set
+        r.score=(select coalesce(sum(a.score),0) from student_exam_answer a where a.record_id=r.id),
+        r.grading_status=case when exists(select 1 from student_exam_answer a where a.record_id=r.id and a.score is null)
+                              then 'PENDING' else 'COMPLETED' end,
+        r.updated_at=now() where r.id=#{recordId}
+    </update>
+</mapper>

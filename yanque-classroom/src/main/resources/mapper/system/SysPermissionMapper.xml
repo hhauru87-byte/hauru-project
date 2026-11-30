@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 系统权限数据访问语句。 -->
+<mapper namespace="com.lzh.models.system.mapper.SysPermissionMapper">
+
+    <resultMap id="permissionMap" type="com.lzh.models.system.pojo.entity.SysPermissionEntity">
+        <id property="id" column="id"/>
+        <result property="parentId" column="parent_id"/>
+        <result property="permissionCode" column="permission_code"/>
+        <result property="permissionName" column="permission_name"/>
+        <result property="permissionType" column="permission_type"/>
+        <result property="apiPath" column="api_path"/>
+        <result property="sortNum" column="sort_num"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="permissionColumns">
+        id, parent_id, permission_code, permission_name, permission_type,
+        api_path, sort_num, description, status, created_at, updated_at
+    </sql>
+
+    <sql id="queryConditions">
+        <where>
+            <if test="query.keyword != null and query.keyword != ''">
+                and (permission_code like concat('%', #{query.keyword}, '%')
+                     or permission_name like concat('%', #{query.keyword}, '%'))
+            </if>
+            <if test="query.parentId != null">
+                and parent_id = #{query.parentId}
+            </if>
+            <if test="query.permissionType != null and query.permissionType != ''">
+                and permission_type = #{query.permissionType}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                and status = #{query.status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="countByCondition" resultType="long">
+        select count(*) from sys_permission
+        <include refid="queryConditions"/>
+    </select>
+
+    <select id="selectByCondition" resultMap="permissionMap">
+        select <include refid="permissionColumns"/>
+        from sys_permission
+        <include refid="queryConditions"/>
+        order by sort_num asc, id asc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="selectById" resultMap="permissionMap">
+        select <include refid="permissionColumns"/> from sys_permission where id = #{id}
+    </select>
+
+    <select id="selectByCode" resultMap="permissionMap">
+        select <include refid="permissionColumns"/>
+        from sys_permission where permission_code = #{permissionCode}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into sys_permission
+        (parent_id, permission_code, permission_name, permission_type, api_path,
+         sort_num, description, status, created_at, updated_at)
+        values
+        (#{parentId}, #{permissionCode}, #{permissionName}, #{permissionType}, #{apiPath},
+         #{sortNum}, #{description}, #{status}, now(), now())
+    </insert>
+
+    <update id="updateById">
+        update sys_permission
+        <set>
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="permissionCode != null">permission_code = #{permissionCode},</if>
+            <if test="permissionName != null">permission_name = #{permissionName},</if>
+            <if test="permissionType != null">permission_type = #{permissionType},</if>
+            <if test="apiPath != null">api_path = #{apiPath},</if>
+            <if test="sortNum != null">sort_num = #{sortNum},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="status != null">status = #{status},</if>
+            updated_at = now()
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from sys_permission where id = #{id}
+    </delete>
+
+    <select id="countChildren" resultType="long">
+        select count(*) from sys_permission where parent_id = #{parentId}
+    </select>
+
+    <select id="countRoleRelations" resultType="long">
+        select count(*) from sys_role_permission where permission_id = #{permissionId}
+    </select>
+
+</mapper>

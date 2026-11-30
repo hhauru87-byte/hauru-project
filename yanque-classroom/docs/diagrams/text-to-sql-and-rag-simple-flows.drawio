@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-10-21T00:00:00.000Z" agent="Codex" version="21.0.0" type="device">
+  <diagram id="text-to-sql-simple" name="Text-to-SQL 简洁流程">
+    <mxGraphModel dx="1000" dy="1600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="1600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Text-to-SQL 核心流程" style="text;html=1;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#3c345c;" vertex="1" parent="1"><mxGeometry x="250" y="25" width="500" height="45" as="geometry" /></mxCell>
+
+        <mxCell id="10" value="用户输入数据问题" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eee9ff;strokeColor=#b4a7d6;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="360" y="100" width="280" height="60" as="geometry" /></mxCell>
+        <mxCell id="11" value="请求校验&#xa;身份 · 权限 · 限流 · 幂等" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f1ff;strokeColor=#b4a7d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="210" width="280" height="70" as="geometry" /></mxCell>
+        <mxCell id="12" value="理解问题并选择 Schema&#xa;业务域 · 表 · 字段 · 关联关系" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f1ff;strokeColor=#b4a7d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="330" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="13" value="问题是否明确？" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e8e0ff;strokeColor=#a995d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="405" y="455" width="190" height="100" as="geometry" /></mxCell>
+        <mxCell id="14" value="向用户澄清&#xa;补充指标、时间或口径" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7e6;strokeColor=#d9b36c;fontSize=13;" vertex="1" parent="1"><mxGeometry x="700" y="470" width="220" height="70" as="geometry" /></mxCell>
+        <mxCell id="15" value="LLM 生成 SQL&#xa;问题 + Schema + 示例" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f1ff;strokeColor=#b4a7d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="610" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="16" value="SQL 安全校验&#xa;只读 · 白名单 · LIMIT · AST" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fceeee;strokeColor=#cf8f8f;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="735" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="17" value="校验通过？" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e8e0ff;strokeColor=#a995d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="405" y="860" width="190" height="100" as="geometry" /></mxCell>
+        <mxCell id="18" value="有限次数修复 SQL&#xa;失败则结束并记录原因" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7e6;strokeColor=#d9b36c;fontSize=13;" vertex="1" parent="1"><mxGeometry x="700" y="875" width="220" height="70" as="geometry" /></mxCell>
+        <mxCell id="19" value="只读执行 SQL&#xa;超时与结果行数限制" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f1ff;strokeColor=#b4a7d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="1015" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="20" value="执行成功？" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e8e0ff;strokeColor=#a995d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="405" y="1140" width="190" height="100" as="geometry" /></mxCell>
+        <mxCell id="21" value="LLM 分析查询结果&#xa;生成结论与数据表格" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f1ff;strokeColor=#b4a7d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="1295" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="22" value="返回答案并记录运行&#xa;SQL · 结果 · 耗时 · 异常" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eee9ff;strokeColor=#b4a7d6;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="360" y="1420" width="280" height="75" as="geometry" /></mxCell>
+
+        <mxCell id="100" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="10" target="11" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="101" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="11" target="12" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="102" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="12" target="13" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="103" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#b58a36;fontSize=12;" edge="1" source="13" target="14" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="104" value="补充后重新理解" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#b58a36;fontSize=12;" edge="1" source="14" target="12" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="950" y="505" /><mxPoint x="950" y="367" /></Array></mxGeometry></mxCell>
+        <mxCell id="105" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#708b57;fontSize=12;" edge="1" source="13" target="15" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="106" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="15" target="16" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="107" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="16" target="17" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="108" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#b58a36;fontSize=12;" edge="1" source="17" target="18" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="109" value="重试" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#b58a36;fontSize=12;" edge="1" source="18" target="15" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="950" y="910" /><mxPoint x="950" y="647" /></Array></mxGeometry></mxCell>
+        <mxCell id="110" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#708b57;fontSize=12;" edge="1" source="17" target="19" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="111" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="19" target="20" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="112" value="否：进入修复" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#b58a36;fontSize=12;" edge="1" source="20" target="18" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="680" y="1190" /><mxPoint x="680" y="910" /></Array></mxGeometry></mxCell>
+        <mxCell id="113" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#708b57;fontSize=12;" edge="1" source="20" target="21" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="114" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="21" target="22" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="rag-simple" name="RAG 简洁流程">
+    <mxGraphModel dx="1000" dy="1700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="1700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="RAG 核心流程" style="text;html=1;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#3c345c;" vertex="1" parent="1"><mxGeometry x="250" y="25" width="500" height="45" as="geometry" /></mxCell>
+
+        <mxCell id="10" value="知识库准备&#xa;解析 → 切分 Chunk → Embedding → 建索引" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eee9ff;strokeColor=#b4a7d6;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="360" y="100" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="11" value="用户输入问题" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eee9ff;strokeColor=#b4a7d6;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="360" y="225" width="280" height="60" as="geometry" /></mxCell>
+        <mxCell id="12" value="请求校验与语义路由&#xa;是否需要知识库？" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e8e0ff;strokeColor=#a995d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="405" y="335" width="190" height="110" as="geometry" /></mxCell>
+        <mxCell id="13" value="其他路线&#xa;直接回答 / 工具调用" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#aaaaaa;fontSize=13;" vertex="1" parent="1"><mxGeometry x="700" y="355" width="220" height="70" as="geometry" /></mxCell>
+        <mxCell id="14" value="问题理解与向量化&#xa;改写 Query → Query Embedding" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f1ff;strokeColor=#b4a7d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="500" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="15" value="混合召回 Top-K&#xa;向量检索 + BM25" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f1ff;strokeColor=#b4a7d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="625" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="16" value="过滤与重排&#xa;权限过滤 + Cross-Encoder Rerank" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f1ff;strokeColor=#b4a7d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="750" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="17" value="资料足够相关？" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e8e0ff;strokeColor=#a995d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="405" y="875" width="190" height="100" as="geometry" /></mxCell>
+        <mxCell id="18" value="澄清或拒答&#xa;避免无依据生成" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7e6;strokeColor=#d9b36c;fontSize=13;" vertex="1" parent="1"><mxGeometry x="700" y="890" width="220" height="70" as="geometry" /></mxCell>
+        <mxCell id="19" value="组装上下文 Prompt&#xa;问题 + Top-N Chunk + 引用编号" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f1ff;strokeColor=#b4a7d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="1030" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="20" value="LLM 生成回答&#xa;top_p / temperature 控制生成采样" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f1ff;strokeColor=#b4a7d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="1155" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="21" value="回答校验&#xa;引用 · 格式 · 敏感信息 · 事实一致性" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fceeee;strokeColor=#cf8f8f;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="1280" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="22" value="返回答案并记录&#xa;回答 · 引用 · 路由 · 耗时 · Token" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eee9ff;strokeColor=#b4a7d6;fontSize=13;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="360" y="1405" width="280" height="75" as="geometry" /></mxCell>
+        <mxCell id="23" value="反馈与评测&#xa;持续优化切分、召回、重排和 Prompt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f1ff;strokeColor=#b4a7d6;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="1530" width="280" height="75" as="geometry" /></mxCell>
+
+        <mxCell id="100" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="10" target="11" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="101" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="11" target="12" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="102" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#777777;fontSize=12;" edge="1" source="12" target="13" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="103" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#708b57;fontSize=12;" edge="1" source="12" target="14" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="104" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="14" target="15" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="105" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="15" target="16" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="106" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="16" target="17" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="107" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#b58a36;fontSize=12;" edge="1" source="17" target="18" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="108" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#708b57;fontSize=12;" edge="1" source="17" target="19" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="109" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="19" target="20" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="110" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="20" target="21" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="111" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="21" target="22" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="112" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8e8e93;strokeWidth=1.5;" edge="1" source="22" target="23" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="113" value="统一返回" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#777777;fontSize=12;dashed=1;" edge="1" source="13" target="22" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="950" y="390" /><mxPoint x="950" y="1442" /></Array></mxGeometry></mxCell>
+        <mxCell id="114" value="返回说明" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#b58a36;fontSize=12;" edge="1" source="18" target="22" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="950" y="925" /><mxPoint x="950" y="1442" /></Array></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

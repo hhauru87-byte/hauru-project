@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 学生端 AI 问答会话、历史消息和回答的数据访问语句。 -->
+<mapper namespace="com.lzh.models.aichat.mapper.AiChatMapper">
+
+    <resultMap id="sessionEntityMap" type="com.lzh.models.aichat.AiChatModels$SessionEntity">
+        <id property="id" column="id"/>
+        <result property="studentId" column="student_id"/>
+        <result property="title" column="title"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="sessionVoMap" type="com.lzh.models.aichat.AiChatModels$SessionVo">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="messageVoMap" type="com.lzh.models.aichat.AiChatModels$MessageVo">
+        <id property="id" column="id"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="role" column="role"/>
+        <result property="content" column="content"/>
+        <result property="model" column="model"/>
+        <result property="tokens" column="tokens"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="runVoMap" type="com.lzh.models.aichat.AiChatModels$RunVo">
+        <id property="id" column="id"/>
+        <result property="requestId" column="request_id"/>
+        <result property="traceId" column="trace_id"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="userMessageId" column="user_message_id"/>
+        <result property="assistantMessageId" column="assistant_message_id"/>
+        <result property="status" column="status"/>
+        <result property="partialContent" column="partial_content"/>
+        <result property="model" column="model"/>
+        <result property="routeMode" column="route_mode"/>
+        <result property="outputTokens" column="output_tokens"/>
+        <result property="errorCode" column="error_code"/>
+        <result property="errorMessage" column="error_message"/>
+        <result property="startedAt" column="started_at"/>
+        <result property="finishedAt" column="finished_at"/>
+    </resultMap>
+
+    <resultMap id="referenceVoMap" type="com.lzh.models.aichat.AiChatModels$ReferenceVo">
+        <id property="id" column="id"/>
+        <result property="runId" column="run_id"/>
+        <result property="knowledgeBaseId" column="knowledge_base_id"/>
+        <result property="documentId" column="document_id"/>
+        <result property="documentName" column="document_name"/>
+        <result property="nodeId" column="node_id"/>
+        <result property="chunkIndex" column="chunk_index"/>
+        <result property="rankNo" column="rank_no"/>
+        <result property="vectorScore" column="vector_score"/>
+        <result property="rerankScore" column="rerank_score"/>
+        <result property="headerPath" column="header_path"/>
+        <result property="displayText" column="display_text"/>
+    </resultMap>
+
+    <resultMap id="runSnapshotMap" type="com.lzh.models.aichat.AiChatModels$RunSnapshot">
+        <id property="runId" column="run_id"/>
+        <result property="requestId" column="request_id"/>
+        <result property="traceId" column="trace_id"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="studentId" column="student_id"/>
+        <result property="userMessageId" column="user_message_id"/>
+        <result property="status" column="status"/>
+        <result property="answer" column="answer"/>
+        <result property="model" column="model"/>
+        <result property="routeMode" column="route_mode"/>
+        <result property="outputTokens" column="output_tokens"/>
+        <result property="errorCode" column="error_code"/>
+        <result property="errorMessage" column="error_message"/>
+    </resultMap>
+
+    <resultMap id="runLeaseMap" type="com.lzh.models.aichat.AiChatModels$RunLease">
+        <id property="runId" column="run_id"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="requestId" column="request_id"/>
+    </resultMap>
+
+    <resultMap id="successfulTurnMap" type="com.lzh.models.aichat.AiChatModels$SuccessfulTurn">
+        <id property="runId" column="run_id"/>
+        <result property="userContent" column="user_content"/>
+        <result property="assistantContent" column="assistant_content"/>
+    </resultMap>
+
+    <resultMap id="conversationSummaryMap" type="com.lzh.models.aichat.AiChatModels$ConversationSummary">
+        <id property="sessionId" column="session_id"/>
+        <result property="studentId" column="student_id"/>
+        <result property="summaryText" column="summary_text"/>
+        <result property="summaryVersion" column="summary_version"/>
+        <result property="summarizedRunId" column="summarized_run_id"/>
+    </resultMap>
+
+    <insert id="insertSession" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_chat_session(student_id, title, status, created_at, updated_at)
+        values(#{studentId}, #{title}, 'ACTIVE', now(), now())
+    </insert>
+
+    <select id="selectOwnedSession" resultMap="sessionEntityMap">
+        select id, student_id, title, status, created_at, updated_at
+        from ai_chat_session
+        where id = #{sessionId} and student_id = #{studentId} and status = 'ACTIVE'
+        limit 1
+    </select>
+
+    <select id="selectSessions" resultMap="sessionVoMap">
+        select id, title, status, created_at, updated_at
+        from ai_chat_session
+        where student_id = #{studentId} and status = 'ACTIVE'
+        order by updated_at desc, id desc
+    </select>
+
+    <select id="selectMessages" resultMap="messageVoMap">
+        select id, session_id, role, content, model, tokens, created_at
+        from ai_chat_message
+        where session_id = #{sessionId}
+        order by created_at, id
+    </select>
+
+    <!-- 通过会话表再次约束 student_id，防止只凭 sessionId 越权读取运行记录。 -->
+    <select id="selectRuns" resultMap="runVoMap">
+        select r.id, r.request_id, r.trace_id, r.session_id, r.user_message_id,
+               r.assistant_message_id, r.status, r.partial_content, r.model,
+               r.route_mode, r.output_tokens, r.error_code, r.error_message,
+               r.started_at, r.finished_at
+        from ai_chat_run r
+        inner join ai_chat_session s on s.id = r.session_id
+        where r.session_id = #{sessionId} and s.student_id = #{studentId} and s.status = 'ACTIVE'
+        order by r.created_at, r.id
+    </select>
+
+    <!-- requestId 只能在当前学生和当前会话范围内重放，避免跨学生泄露历史回答。 -->
+    <select id="selectRunByRequestId" resultMap="runSnapshotMap">
+        select r.id as run_id, r.request_id, r.trace_id, r.session_id, r.student_id,
+               r.user_message_id, r.status, m.content as answer, r.model, r.route_mode,
+               r.output_tokens, r.error_code, r.error_message
+        from ai_chat_run r
+        inner join ai_chat_session s on s.id = r.session_id
+        left join ai_chat_message m on m.id = r.assistant_message_id
+        where r.request_id = #{requestId}
+          and r.session_id = #{sessionId}
+          and r.student_id = #{studentId}
+          and s.student_id = #{studentId}
+          and s.status = 'ACTIVE'
+        limit 1
+    </select>
+
+    <select id="selectReferencesBySession" resultMap="referenceVoMap">
+        select ref.id, ref.run_id, ref.knowledge_base_id, ref.document_id,
+               ref.document_name, ref.node_id, ref.chunk_index, ref.rank_no,
+               ref.vector_score, ref.rerank_score, ref.header_path, ref.display_text
+        from ai_chat_reference ref
+        inner join ai_chat_run r on r.id = ref.run_id
+        inner join ai_chat_session s on s.id = r.session_id
+        where r.session_id = #{sessionId}
+          and r.student_id = #{studentId}
+          and s.student_id = #{studentId}
+          and s.status = 'ACTIVE'
+        order by ref.run_id, ref.rank_no
+    </select>
+
+    <select id="selectReferencesByRun" resultMap="referenceVoMap">
+        select id, run_id, knowledge_base_id, document_id, document_name,
+               node_id, chunk_index, rank_no, vector_score, rerank_score,
+               header_path, display_text
+        from ai_chat_reference
+        where run_id = #{runId}
+        order by rank_no
+    </select>
+
+    <select id="selectProcessingRuns" resultMap="runLeaseMap">
+        select id as run_id, session_id, request_id
+        from ai_chat_run
+        where status = 'PROCESSING'
+        order by id
+    </select>
+
+    <select id="selectStaleProcessingRuns" resultMap="runLeaseMap">
+        select id as run_id, session_id, request_id
+        from ai_chat_run
+        where status = 'PROCESSING'
+          and started_at &lt; #{deadline}
+        order by id
+    </select>
+
+    <!-- 先按倒序取最近 N 条，Service 再反转为正常对话顺序。 -->
+    <select id="selectRecentHistory" resultType="com.lzh.models.aichat.AiChatModels$HistoryMessage">
+        select role, content
+        from ai_chat_message
+        where session_id = #{sessionId}
+        order by created_at desc, id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectSuccessfulTurnsAfter" resultMap="successfulTurnMap">
+        select r.id as run_id, user_message.content as user_content,
+               assistant_message.content as assistant_content
+        from ai_chat_run r
+        inner join ai_chat_session s on s.id = r.session_id
+        inner join ai_chat_message user_message on user_message.id = r.user_message_id
+        inner join ai_chat_message assistant_message on assistant_message.id = r.assistant_message_id
+        where r.session_id = #{sessionId}
+          and r.student_id = #{studentId}
+          and s.student_id = #{studentId}
+          and s.status = 'ACTIVE'
+          and r.status = 'SUCCEEDED'
+          and r.id &gt; #{afterRunId}
+        order by r.id
+    </select>
+
+    <select id="selectLatestSuccessfulTurns" resultMap="successfulTurnMap">
+        select recent.run_id, recent.user_content, recent.assistant_content
+        from (
+            select r.id as run_id, user_message.content as user_content,
+                   assistant_message.content as assistant_content
+            from ai_chat_run r
+            inner join ai_chat_session s on s.id = r.session_id
+            inner join ai_chat_message user_message on user_message.id = r.user_message_id
+            inner join ai_chat_message assistant_message on assistant_message.id = r.assistant_message_id
+            where r.session_id = #{sessionId}
+              and r.student_id = #{studentId}
+              and s.student_id = #{studentId}
+              and s.status = 'ACTIVE'
+              and r.status = 'SUCCEEDED'
+            order by r.id desc
+            limit #{limit}
+        ) recent
+        order by recent.run_id
+    </select>
+
+    <select id="selectConversationSummary" resultMap="conversationSummaryMap">
+        select summary.session_id, summary.student_id, summary.summary_text,
+               summary.summary_version, summary.summarized_run_id
+        from ai_chat_session_summary summary
+        inner join ai_chat_session session on session.id = summary.session_id
+        where summary.session_id = #{sessionId}
+          and summary.student_id = #{studentId}
+          and session.student_id = #{studentId}
+          and session.status = 'ACTIVE'
+        limit 1
+    </select>
+
+    <insert id="insertConversationSummary">
+        insert into ai_chat_session_summary(
+            session_id, student_id, summary_text, summary_version,
+            summarized_run_id, created_at, updated_at
+        ) values (
+            #{sessionId}, #{studentId}, #{summaryText}, 1,
+            #{summarizedRunId}, now(), now()
+        )
+    </insert>
+
+    <update id="updateConversationSummary">
+        update ai_chat_session_summary
+        set summary_text = #{summaryText}, summarized_run_id = #{summarizedRunId},
+            summary_version = summary_version + 1, updated_at = now()
+        where session_id = #{sessionId}
+          and student_id = #{studentId}
+          and summary_version = #{expectedVersion}
+    </update>
+
+    <!-- 只有启用且至少存在一份 INDEXED 文档的知识库才进入学生问答范围。 -->
+    <select id="selectSearchableKnowledgeBaseIds" resultType="java.lang.Long">
+        select distinct kb.id
+        from knowledge_base kb
+        inner join knowledge_document kd on kd.knowledge_base_id = kb.id
+        where kb.status = 'ACTIVE'
+          and kd.index_status = 'INDEXED'
+        order by kb.id
+    </select>
+
+    <insert id="insertMessage" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_chat_message(session_id, role, content, model, tokens, created_at)
+        values(#{sessionId}, #{role}, #{content}, #{model}, #{tokens}, now())
+    </insert>
+
+    <!-- request_id 的唯一索引是数据库层的最终幂等保护。 -->
+    <insert id="insertRun" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_chat_run(request_id, trace_id, session_id, student_id, user_message_id,
+                                status, started_at, created_at, updated_at)
+        values(#{requestId}, #{traceId}, #{sessionId}, #{studentId}, #{userMessageId},
+               #{status}, now(), now(), now())
+    </insert>
+
+    <insert id="insertReference" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_chat_reference(
+            run_id, knowledge_base_id, document_id, document_name, node_id,
+            chunk_index, rank_no, vector_score, rerank_score, header_path,
+            display_text, created_at
+        ) values (
+            #{runId}, #{knowledgeBaseId}, #{documentId}, #{documentName}, #{nodeId},
+            #{chunkIndex}, #{rankNo}, #{vectorScore}, #{rerankScore}, #{headerPath},
+            #{displayText}, now()
+        )
+    </insert>
+
+    <!-- 条件 status='PROCESSING' 保证停止或失败后迟到的模型结果不能覆盖终态。 -->
+    <update id="completeRun">
+        update ai_chat_run
+        set status = 'SUCCEEDED', assistant_message_id = #{assistantMessageId},
+            model = #{model}, route_mode = #{routeMode},
+            output_tokens = coalesce(#{outputTokens}, 0),
+            finished_at = now(), updated_at = now()
+        where id = #{runId} and status = 'PROCESSING'
+    </update>
+
+    <update id="failRun">
+        update ai_chat_run
+        set status = 'FAILED', error_code = #{errorCode}, error_message = #{errorMessage},
+            partial_content = #{partialContent}, finished_at = now(), updated_at = now()
+        where id = #{runId} and status = 'PROCESSING'
+    </update>
+
+    <update id="stopRun">
+        update ai_chat_run
+        set status = 'STOPPED', partial_content = #{partialContent}, model = #{model},
+            finished_at = now(), updated_at = now()
+        where id = #{runId} and status = 'PROCESSING'
+    </update>
+
+    <update id="updateSessionAfterUserMessage">
+        update ai_chat_session
+        set title = case
+                        when title is null or trim(title) = '' then #{title}
+                        else title
+                    end,
+            updated_at = now()
+        where id = #{sessionId} and student_id = #{studentId} and status = 'ACTIVE'
+    </update>
+
+    <update id="touchSession">
+        update ai_chat_session
+        set updated_at = now()
+        where id = #{sessionId} and student_id = #{studentId} and status = 'ACTIVE'
+    </update>
+</mapper>

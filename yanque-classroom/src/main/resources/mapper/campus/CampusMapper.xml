@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 校区资料数据访问语句。 -->
+<mapper namespace="com.lzh.models.campus.mapper.CampusMapper">
+
+    <resultMap id="campusMap" type="com.lzh.models.campus.pojo.entity.CampusEntity">
+        <id property="id" column="id"/>
+        <result property="campusLocation" column="campus_location"/>
+        <result property="managerName" column="manager_name"/>
+        <result property="managerPhone" column="manager_phone"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="campusColumns">
+        id, campus_location, manager_name, manager_phone, created_at, updated_at
+    </sql>
+
+    <sql id="queryConditions">
+        <where>
+            <if test="query.campusLocation != null and query.campusLocation != ''">
+                and campus_location like concat('%', #{query.campusLocation}, '%')
+            </if>
+            <if test="query.managerName != null and query.managerName != ''">
+                and manager_name like concat('%', #{query.managerName}, '%')
+            </if>
+            <if test="query.managerPhone != null and query.managerPhone != ''">
+                and manager_phone like concat('%', #{query.managerPhone}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <select id="countByCondition" resultType="long">
+        select count(*) from sys_campus
+        <include refid="queryConditions"/>
+    </select>
+
+    <select id="selectByCondition" resultMap="campusMap">
+        select <include refid="campusColumns"/>
+        from sys_campus
+        <include refid="queryConditions"/>
+        order by id desc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="selectById" resultMap="campusMap">
+        select <include refid="campusColumns"/> from sys_campus where id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into sys_campus
+            (campus_location, manager_name, manager_phone, created_at, updated_at)
+        values
+            (#{campusLocation}, #{managerName}, #{managerPhone}, now(), now())
+    </insert>
+
+    <update id="updateById">
+        update sys_campus
+        <set>
+            <if test="campusLocation != null">campus_location = #{campusLocation},</if>
+            <if test="managerName != null">manager_name = #{managerName},</if>
+            <if test="managerPhone != null">manager_phone = #{managerPhone},</if>
+            updated_at = now()
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from sys_campus where id = #{id}
+    </delete>
+
+    <!-- 当前数据库没有校区外键，删除前主动统计引用，防止产生孤儿记录。 -->
+    <select id="countBusinessReferences" resultType="long">
+        select
+            (select count(*) from sys_class where campus_id = #{campusId})
+          + (select count(*) from sys_class_duty where campus_id = #{campusId})
+          + (select count(*) from dorm_building where campus_id = #{campusId})
+    </select>
+
+</mapper>

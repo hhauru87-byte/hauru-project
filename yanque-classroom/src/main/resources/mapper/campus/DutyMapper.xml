@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 全局值班 CRUD 与日期排班面板查询。 -->
+<mapper namespace="com.lzh.models.campus.mapper.DutyMapper">
+    <resultMap id="dutyRecordMap" type="com.lzh.models.campus.pojo.vo.resvo.DutyRecordVo">
+        <id property="id" column="id"/><result property="classId" column="class_id"/>
+        <result property="classPeriod" column="class_period"/><result property="campusId" column="campus_id"/>
+        <result property="campusLocation" column="campus_location"/><result property="teacherId" column="teacher_id"/>
+        <result property="teacherName" column="teacher_name"/><result property="dutyDate" column="duty_date"/>
+        <result property="dutyType" column="duty_type"/><result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/><result property="remark" column="remark"/>
+        <result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <resultMap id="candidateMap" type="com.lzh.models.campus.pojo.entity.DutyScheduleCandidate">
+        <result property="classId" column="class_id"/><result property="campusId" column="campus_id"/>
+        <result property="classPeriod" column="class_period"/><result property="campusLocation" column="campus_location"/>
+        <result property="scheduleType" column="schedule_type"/>
+    </resultMap>
+    <sql id="dutyColumns">d.id,d.class_id,cl.class_period,d.campus_id,ca.campus_location,d.teacher_id,
+        coalesce(nullif(u.real_name,''),u.nickname,u.username) teacher_name,d.duty_date,d.duty_type,
+        d.start_time,d.end_time,d.remark,d.created_at,d.updated_at</sql>
+    <sql id="dutyJoins">from sys_class_duty d left join sys_class cl on cl.id=d.class_id
+        join sys_campus ca on ca.id=d.campus_id join sys_user u on u.id=d.teacher_id</sql>
+    <sql id="conditions"><where>
+        <if test="query.classId != null">and d.class_id=#{query.classId}</if>
+        <if test="query.campusId != null">and d.campus_id=#{query.campusId}</if>
+        <if test="query.teacherId != null">and d.teacher_id=#{query.teacherId}</if>
+        <if test="query.dutyType != null and query.dutyType != ''">and d.duty_type=#{query.dutyType}</if>
+        <if test="query.startDate != null">and d.duty_date &gt;=#{query.startDate}</if>
+        <if test="query.endDate != null">and d.duty_date &lt;=#{query.endDate}</if>
+    </where></sql>
+    <select id="countDuties" resultType="long">select count(*) <include refid="dutyJoins"/><include refid="conditions"/></select>
+    <select id="selectDuties" resultMap="dutyRecordMap">select <include refid="dutyColumns"/><include refid="dutyJoins"/><include refid="conditions"/> order by d.duty_date desc,d.start_time,d.id desc limit #{offset},#{pageSize}</select>
+    <select id="selectDutyById" resultMap="dutyRecordMap">select <include refid="dutyColumns"/><include refid="dutyJoins"/> where d.id=#{id}</select>
+    <select id="selectDutiesByDate" resultMap="dutyRecordMap">select <include refid="dutyColumns"/><include refid="dutyJoins"/> where d.duty_date=#{dutyDate} order by d.start_time,d.id</select>
+    <select id="selectDutyScheduleCandidates" resultMap="candidateMap">
+        select cs.class_id,cl.campus_id,cl.class_period,ca.campus_location,cs.class_type schedule_type
+        from sys_class_schedule cs join sys_class cl on cl.id=cs.class_id
+        join sys_campus ca on ca.id=cl.campus_id
+        where cs.schedule_date=#{dutyDate} and cs.class_type in ('CLASS','SELF_STUDY')
+        order by ca.campus_location,cl.class_period,cl.id
+    </select>
+    <select id="countActiveTeacher" resultType="long">select count(distinct u.id) from sys_user u join sys_user_role ur on ur.user_id=u.id join sys_role r on r.id=ur.role_id where u.id=#{teacherId} and u.status='ACTIVE' and r.status='ACTIVE' and r.role_code='TEACHER'</select>
+    <select id="countCampus" resultType="long">select count(*) from sys_campus where id=#{campusId}</select>
+    <select id="countDuplicateDuty" resultType="long">
+        select count(*) from sys_class_duty where duty_date=#{dutyDate} and duty_type=#{dutyType}
+        <choose><when test="classId != null">and class_id=#{classId}</when><otherwise>and class_id is null and campus_id=#{campusId}</otherwise></choose>
+        <if test="excludeId != null">and id != #{excludeId}</if>
+    </select>
+    <select id="countTeacherConflict" resultType="long">select count(*) from sys_class_duty where teacher_id=#{teacherId} and duty_date=#{dutyDate} and start_time &lt; #{endTime} and end_time &gt; #{startTime}<if test="excludeId != null"> and id != #{excludeId}</if></select>
+    <insert id="insertDuty" useGeneratedKeys="true" keyProperty="id">insert into sys_class_duty(class_id,campus_id,teacher_id,duty_date,duty_type,start_time,end_time,remark,created_at,updated_at) values(#{classId},#{campusId},#{teacherId},#{dutyDate},#{dutyType},#{startTime},#{endTime},#{remark},now(),now())</insert>
+    <update id="updateDuty">update sys_class_duty set class_id=#{classId},campus_id=#{campusId},teacher_id=#{teacherId},duty_date=#{dutyDate},duty_type=#{dutyType},start_time=#{startTime},end_time=#{endTime},remark=#{remark},updated_at=now() where id=#{id}</update>
+    <delete id="deleteDuty">delete from sys_class_duty where id=#{id}</delete>
+    <delete id="deleteDutiesByDate">delete from sys_class_duty where duty_date=#{dutyDate}</delete>
+</mapper>

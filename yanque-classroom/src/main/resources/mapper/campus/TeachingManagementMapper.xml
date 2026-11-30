@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 老师课表不建立新表，直接从班级实际课表转换视角。 -->
+<mapper namespace="com.lzh.models.campus.mapper.TeachingManagementMapper">
+    <resultMap id="teacherScheduleRowMap" type="com.lzh.models.campus.pojo.entity.TeacherScheduleRow">
+        <result property="teacherId" column="teacher_id"/>
+        <result property="teacherName" column="teacher_name"/>
+        <result property="classId" column="class_id"/>
+        <result property="classPeriod" column="class_period"/>
+        <result property="teachingDate" column="teaching_date"/>
+        <result property="courseContent" column="course_content"/>
+    </resultMap>
+
+    <select id="selectTeacherScheduleRows" resultMap="teacherScheduleRowMap">
+        select cs.teacher_id,
+               coalesce(nullif(u.real_name, ''), u.nickname, u.username) as teacher_name,
+               cs.class_id, cl.class_period, cs.schedule_date as teaching_date,
+               cs.course_content
+        from sys_class_schedule cs
+        join sys_user u on u.id = cs.teacher_id
+        join sys_class cl on cl.id = cs.class_id
+        where cs.teacher_id is not null
+          and cs.class_type = 'CLASS'
+          and cs.schedule_date between #{startDate} and #{endDate}
+        order by teacher_name, cs.teacher_id, cs.schedule_date, cl.class_period
+    </select>
+    <resultMap id="teacherScheduleSlotMap" type="com.lzh.models.campus.pojo.vo.resvo.TeacherScheduleSlotVo">
+        <result property="classId" column="class_id"/>
+        <result property="classPeriod" column="class_period"/>
+        <result property="campusLocation" column="campus_location"/>
+        <result property="scheduleDate" column="schedule_date"/>
+        <result property="courseDetailId" column="course_detail_id"/>
+        <result property="stageName" column="stage_name"/>
+        <result property="courseContent" column="course_content"/>
+        <result property="teacherId" column="teacher_id"/>
+        <result property="teacherName" column="teacher_name"/>
+    </resultMap>
+
+    <!-- 分配面板必须同时返回未分配和已分配课程，已分配课程可直接改派。 -->
+    <select id="selectTeacherScheduleSlots" resultMap="teacherScheduleSlotMap">
+        select cs.class_id,
+               cl.class_period,
+               cp.campus_location,
+               cs.schedule_date,
+               cs.course_detail_id,
+               cd.stage_name,
+               cs.course_content,
+               cs.teacher_id,
+               case when cs.teacher_id is null then null
+                    else coalesce(nullif(u.real_name, ''), u.nickname, u.username) end as teacher_name
+        from sys_class_schedule cs
+        join sys_class cl on cl.id = cs.class_id
+        join sys_campus cp on cp.id = cl.campus_id
+        left join sys_course_detail cd on cd.id = cs.course_detail_id
+        left join sys_user u on u.id = cs.teacher_id
+        where cs.class_type = 'CLASS'
+          and cs.schedule_date between #{startDate} and #{endDate}
+        order by case when cs.teacher_id is null then 0 else 1 end,
+                 cs.schedule_date, cl.class_period, cs.id
+    </select>
+
+</mapper>
