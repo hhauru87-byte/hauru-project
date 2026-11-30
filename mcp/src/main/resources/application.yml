@@ -1,0 +1,44 @@
+server:
+  port: 8091
+
+spring:
+  application:
+    name: mcp
+  ai:
+    mcp:
+      server:
+        version: 0.1.0 # MCPServer 的版本 自己定义
+        protocol: streamable # MCPServer 使用HTTP方式交互
+        annotation-scanner:
+          enabled: false # 当前课程代码使用 @Tool + MethodToolCallbackProvider 手动注册工具
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/mcp?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD}
+    hikari:
+      connection-timeout: 5000 # 获取数据库连接最多等待 5 秒，避免页面请求长时间卡住
+      validation-timeout: 3000 # 校验数据库连接最多等待 3 秒
+      initialization-fail-timeout: 1 # 启动时立即检查数据库，连接失败直接暴露真实原因
+  main:
+    allow-bean-definition-overriding: true
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+bear:
+  admin:
+    jwt-secret: ${BEAR_ADMIN_JWT_SECRET}
+    jwt-expire-seconds: ${BEAR_ADMIN_JWT_EXPIRE_SECONDS:86400}
+  datasource:
+    external:
+      pool-max-size: ${BEAR_EXTERNAL_DATASOURCE_POOL_MAX_SIZE:5}
+  storage:
+    tos:
+      endpoint: ${BEAR_TOS_ENDPOINT:}
+      region: ${BEAR_TOS_REGION:}
+      bucket: ${BEAR_TOS_BUCKET:}
+      access-key: ${BEAR_TOS_ACCESS_KEY:}
+      secret-key: ${BEAR_TOS_SECRET_KEY:}
+      upload-expire-seconds: ${BEAR_TOS_UPLOAD_EXPIRE_SECONDS:600}

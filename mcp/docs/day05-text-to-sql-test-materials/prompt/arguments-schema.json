@@ -1,0 +1,12 @@
+[
+  {
+    "name": "question",
+    "description": "用户提出的教学业务数据问题",
+    "required": true
+  },
+  {
+    "name": "datasourceId",
+    "description": "list_data_sources 返回的数据源 ID",
+    "required": true
+  }
+]

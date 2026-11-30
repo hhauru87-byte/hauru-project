@@ -1,0 +1,13 @@
+**/target/
+**/node_modules/
+**/dist/
+**/out/
+**/.idea/
+**/.vscode/
+runtime-logs/
+*.log
+*.iml
+.env
+.env.*
+!.env.example
+.DS_Store
